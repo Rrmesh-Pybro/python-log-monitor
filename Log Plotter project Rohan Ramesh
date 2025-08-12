@@ -1,0 +1,119 @@
+# log_monitor.py
+# This script simulates a simple log monitoring tool
+# It parses log data and identifies predefined anomalies.
+
+import os
+import random
+from datetime import datetime
+
+# --- Section 1: Configuration and Setup ---
+# Define a directory to store our simulated log files.
+LOG_DIR = "logs"
+
+# Ensure the log directory exists.
+if not os.path.exists(LOG_DIR):
+    os.makedirs(LOG_DIR)
+    print(f"Created directory: {LOG_DIR}")
+
+# Define anomaly patterns to look for.
+# This is a simple rule-based approach. For real-world use, you might
+# use more complex patterns or machine learning models.
+ANOMALY_PATTERNS = {
+    "windows": [
+        "FAILED_LOGIN",
+        "System_Error",
+        "Service_Crash"
+    ],
+    "linux": [
+        "authentication failure",
+        "Invalid user",
+        "Connection refused"
+    ]
+}
+
+# --- Section 2: Log Generation (for demonstration) ---
+# This function creates a sample log file to test our parser.
+# In a real-world scenario, you would be reading existing log files.
+def generate_sample_log(os_type, filename, num_lines=50):
+    """Generates a sample log file for a given OS type."""
+    filepath = os.path.join(LOG_DIR, filename)
+    print(f"Generating sample {os_type} log: {filepath}")
+    with open(filepath, "w") as f:
+        for i in range(num_lines):
+            timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            log_message = "Normal operation. Everything is fine."
+            
+            # Occasionally inject an anomaly
+            if random.random() < 0.1:  # 10% chance of an anomaly
+                anomaly_type = random.choice(ANOMALY_PATTERNS[os_type])
+                log_message = f"!!! WARNING: {anomaly_type}"
+
+            # Simulating specific OS log formats
+            if os_type == "windows":
+                # Windows event log style
+                log_line = f"{timestamp} [INFO] - {log_message}\n"
+            else: # Linux
+                # Syslog style
+                hostname = "server1"
+                log_line = f"{timestamp} {hostname} - {log_message}\n"
+            
+            f.write(log_line)
+    print(f"Finished generating {os_type} log.\n")
+    return filepath
+
+# --- Section 3: Log Parsing and Anomaly Detection ---
+def parse_and_detect_anomalies(filepath, os_type):
+    """
+    Parses a log file line by line and reports any detected anomalies.
+    Returns a list of dictionaries, each representing a detected anomaly.
+    """
+    print(f"--- Scanning {filepath} for anomalies... ---")
+    anomalies_found = []
+    
+    with open(filepath, "r") as f:
+        for line_number, line in enumerate(f, 1):
+            line = line.strip()
+            
+            # Check for any of the predefined anomaly patterns for the given OS.
+            for pattern in ANOMALY_PATTERNS[os_type]:
+                if pattern in line:
+                    anomalies_found.append({
+                        "timestamp": line.split(" ")[0] + " " + line.split(" ")[1],
+                        "message": line,
+                        "line_number": line_number
+                    })
+                    print(f"  [ANOMALY FOUND] at line {line_number}: {line}")
+                    break 
+    
+    print(f"--- Scan complete. Found {len(anomalies_found)} anomalies. ---\n")
+    return anomalies_found
+
+
+if __name__ == "__main__":
+    
+   
+    windows_log_file = "windows_security.log"
+    windows_log_path = generate_sample_log("windows", windows_log_file)
+
+    anomalies = parse_and_detect_anomalies(windows_log_path, "windows")
+
+   
+    if anomalies:
+        print("--- Windows Anomaly Report ---")
+        for anomaly in anomalies:
+            print(f"Time: {anomaly['timestamp']} | Line: {anomaly['line_number']} | Message: {anomaly['message']}")
+        print("------------------------------\n")
+    else:
+        print("No anomalies found in the Windows log.\n")
+
+
+   
+    linux_log_file = "linux_auth.log"
+    linux_log_path = generate_sample_log("linux", linux_log_file)
+
+   
+    anomalies = parse_and_detect_anomalies(linux_log_path, "linux")
+
+
+    if anomalies:
+        print("--- Linux Anomaly Report ---")
